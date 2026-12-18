@@ -1,1 +1,6 @@
 .nframe/
+data/
+docs/
+
+compile_flags.txt
+FSYS_DOC.md
