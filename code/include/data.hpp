@@ -25,4 +25,7 @@ namespace data{
     inline Game getGame(int year, int gameNumber){
         return {};
     }
+    inline bool saveGame(const Game& game){
+        return false;
+    }
 }

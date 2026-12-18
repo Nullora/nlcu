@@ -1,10 +1,12 @@
 #include "http/httplib.h"
 #include "lcu.hpp"
-#include "data.hpp" //not in use yet
+#include "fsys/fsys.hpp"
 
 #include <chrono>
 #include <filesystem>
 #include <memory>
+#include <stdexcept>
+#include <string>
 #include <thread>
 #include <unordered_map>
 
@@ -15,8 +17,19 @@ int main() {
     fs::path lockfile_path = "C:\\Riot Games\\League of Legends\\lockfile";
     std::cout << "> Lockfile dest: " << lockfile_path.string() << "\n";
     std::unordered_map<STATE, bool> bools;
-    lcu::adjust_flags({}, bools);
+    lcu::adjust_flags({}, bools); //0out flags
+    std::string raw_games = fsys::ImportRawFile("data/games.n");
     int games = 0;
+    try{
+        games = std::stoi(raw_games);
+    }catch(const std::invalid_argument&){
+        std::cout<<"corrupt/new data file. fixing: `" << raw_games<<"` \n";
+        games = 0;
+    }catch(const std::out_of_range&){
+        std::cerr << "Integer out of range: `" << raw_games << "`\n";
+        games = 0;
+    }
+    fsys::NewFile("data/games.n", std::to_string(games));
 
     auto make_client = [](const LockfileInfo& lock) {
         auto client = std::make_unique<httplib::SSLClient>("127.0.0.1", lock.port);
@@ -29,7 +42,7 @@ int main() {
     std::unique_ptr<httplib::SSLClient> cli;
 
     while (true) {
-        //not that big of a deal to read the lockfile every 100ms. (idk if what im saying is true i think im bullshitting but wtv)
+        //not that big of a deal to read the lockfile from disk every 100ms. (idk if what im saying is true i think im bullshitting but wtv)
         auto lock = lcu::read_lockfile(lockfile_path);
         if (!lock) {
             current_lock.reset();
@@ -66,6 +79,9 @@ int main() {
             std::cout<<"> Game started. Logging.. \n";
             lcu::adjust_flags({STATE::INGAME}, bools);
             games += 1;
+            fsys::NewFile("data/games.n", std::to_string(games)); // we dont have a fancy way \
+            of quitting the program yet so we have to save every change on the spot instead of waiting till the end, unless theres a way to \
+            detect a cli interrupt and do one last thing before actually quitting
         }
         if(*phase == "Matchmaking" && !bools[STATE::MATCHMAKING]){
             lcu::adjust_flags({STATE::MATCHMAKING}, bools);
