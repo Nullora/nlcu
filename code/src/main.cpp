@@ -9,6 +9,8 @@
 #include <string>
 #include <thread>
 #include <unordered_map>
+#include <windows.h>
+#include <winuser.h>
 
 
 
@@ -19,6 +21,10 @@ int main() {
     std::unordered_map<STATE, bool> bools;
     lcu::adjust_flags({}, bools); //0out flags
     std::string raw_games = fsys::ImportRawFile("data/games.n");
+    //when i tried focusing the window it made a new window somewhy, i think i have the wrong handle \
+    minimizing works tho somehow
+    HWND lolwind = FindWindowW(L"RCLIENT", L"League of Legends");
+    if(IsWindow(lolwind)) std::cout<<"League window found. \n";
     int games = 0;
     try{
         games = std::stoi(raw_games);
@@ -40,6 +46,7 @@ int main() {
     };
     std::optional<LockfileInfo> current_lock;
     std::unique_ptr<httplib::SSLClient> cli;
+    int refresh_ms = 1000;
 
     while (true) {
         //not that big of a deal to read the lockfile from disk every 100ms. (idk if what im saying is true i think im bullshitting but wtv)
@@ -59,25 +66,28 @@ int main() {
 
         auto phase = lcu::get_gameflow_phase(*cli, *lock);
         if (!phase) {
-            std::this_thread::sleep_for(std::chrono::seconds(1));
+            std::this_thread::sleep_for(std::chrono::seconds(5));
             continue;
         }
 
         if (*phase == "ReadyCheck" && !bools[STATE::READY]) {
             if (lcu::accept_match(*cli, *lock)) {
-                std::cout << "> Accepted match.\n";
+                ShowWindow(lolwind, SW_FORCEMINIMIZE); //force minimize incase league client hung during accept.
+                std::cout << "> Accepted match. \n refresh_ms: " << refresh_ms << "\n";
                 lcu::adjust_flags({STATE::READY}, bools);
                 continue;
             }
         }
         if(*phase == "ChampSelect" && !bools[STATE::CHAMPSELECT]){
-            std::cout << "> ChampSelect. \n";
+            std::cout << "> ChampSelect.\n refresh_ms: " << refresh_ms << "\n";
             lcu::adjust_flags({STATE::CHAMPSELECT}, bools);
+            refresh_ms = 2000; //could dodge, time stays a lil low so quick reaction
             continue;
         }
         if(*phase == "InProgress" && !bools[STATE::INGAME]){
-            std::cout<<"> Game started. Logging.. \n";
+            std::cout<<"> Game started. Logging.. \n refresh_ms: " << refresh_ms << "\n";
             lcu::adjust_flags({STATE::INGAME}, bools);
+            refresh_ms = 5000; //if in game slowdown cz we dont need to check that much but still 5sec cz when i leave ill instaqueue like an animal
             games += 1;
             fsys::NewFile("data/games.n", std::to_string(games)); // we dont have a fancy way \
             of quitting the program yet so we have to save every change on the spot instead of waiting till the end, unless theres a way to \
@@ -85,18 +95,20 @@ int main() {
         }
         if(*phase == "Matchmaking" && !bools[STATE::MATCHMAKING]){
             lcu::adjust_flags({STATE::MATCHMAKING}, bools);
-            std::cout << "> Queuing... \n";
-            std::cout << "  -------- Stat Checkup: -------(this is not persistent. it only logs the current session, aka as long the program is running)\n";
-            std::cout << "      - Games played this session: "<<games<<"\n"; //guys i didnt use std::endl cz its slightly slower than \n ik im edgy and cool dont tell me :3
+            refresh_ms = 10; //quick so we insta accept like gods
+            std::cout << "> Queuing...\n refresh_ms: " << refresh_ms << "\n";
+            std::cout << "  -------- Stat Checkup: -------\n";
+            std::cout << "      - Games played: "<<games<<"\n"; //guys i didnt use std::endl cz its slightly slower than \n ik im edgy and cool dont tell me :3
             std::cout << "      - Wins:  \n"; // not added yet, idk how to check for game result without using riot servers and needing their bs api key
             std::cout << "      - Losses: \n";
         }
         if(*phase == "Lobby" && !bools[STATE::LOBBY]){
             lcu::adjust_flags({STATE::LOBBY}, bools);
-            std::cout<<"> In lobby. \n";
+            refresh_ms = 1000; //not that quick cz we dont gaf that much until we queue.
+            std::cout<<"> In lobby. \n refresh_ms: " << refresh_ms << "\n";
         }
 
-        std::this_thread::sleep_for(std::chrono::milliseconds(100)); //needs to be smooth thus why such little time. i picked c++ for a reason i dont need a python script running for 12 hours and slowing down my shit
+        std::this_thread::sleep_for(std::chrono::milliseconds(refresh_ms));
     }
 
     return 0;
