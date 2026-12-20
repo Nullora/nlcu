@@ -73,19 +73,19 @@ int main() {
         if (*phase == "ReadyCheck" && !bools[STATE::READY]) {
             if (lcu::accept_match(*cli, *lock)) {
                 ShowWindow(lolwind, SW_FORCEMINIMIZE); //force minimize incase league client hung during accept.
-                std::cout << "> Accepted match. \n refresh_ms: " << refresh_ms << "\n";
+                std::cout << "> Accepted match. \n > [dbug] refresh_ms: " << refresh_ms << "\n";
                 lcu::adjust_flags({STATE::READY}, bools);
                 continue;
             }
         }
         if(*phase == "ChampSelect" && !bools[STATE::CHAMPSELECT]){
-            std::cout << "> ChampSelect.\n refresh_ms: " << refresh_ms << "\n";
+            std::cout << "> ChampSelect.\n > [dbug] refresh_ms: " << refresh_ms << "\n";
             lcu::adjust_flags({STATE::CHAMPSELECT}, bools);
             refresh_ms = 2000; //could dodge, time stays a lil low so quick reaction
             continue;
         }
         if(*phase == "InProgress" && !bools[STATE::INGAME]){
-            std::cout<<"> Game started. Logging.. \n refresh_ms: " << refresh_ms << "\n";
+            std::cout<<"> Game started. Logging.. \n > [dbug] refresh_ms: " << refresh_ms << "\n";
             lcu::adjust_flags({STATE::INGAME}, bools);
             refresh_ms = 5000; //if in game slowdown cz we dont need to check that much but still 5sec cz when i leave ill instaqueue like an animal
             games += 1;
@@ -96,7 +96,7 @@ int main() {
         if(*phase == "Matchmaking" && !bools[STATE::MATCHMAKING]){
             lcu::adjust_flags({STATE::MATCHMAKING}, bools);
             refresh_ms = 10; //quick so we insta accept like gods
-            std::cout << "> Queuing...\n refresh_ms: " << refresh_ms << "\n";
+            std::cout << "> Queuing...\n > [dbug] refresh_ms: " << refresh_ms << "\n";
             std::cout << "  -------- Stat Checkup: -------\n";
             std::cout << "      - Games played: "<<games<<"\n"; //guys i didnt use std::endl cz its slightly slower than \n ik im edgy and cool dont tell me :3
             std::cout << "      - Wins:  \n"; // not added yet, idk how to check for game result without using riot servers and needing their bs api key
@@ -105,7 +105,7 @@ int main() {
         if(*phase == "Lobby" && !bools[STATE::LOBBY]){
             lcu::adjust_flags({STATE::LOBBY}, bools);
             refresh_ms = 1000; //not that quick cz we dont gaf that much until we queue.
-            std::cout<<"> In lobby. \n refresh_ms: " << refresh_ms << "\n";
+            std::cout<<"> In lobby. \n > [dbug] refresh_ms: " << refresh_ms << "\n";
         }
 
         std::this_thread::sleep_for(std::chrono::milliseconds(refresh_ms));
