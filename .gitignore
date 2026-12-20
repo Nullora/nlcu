@@ -1,6 +1,7 @@
 .nframe/
 data/
 docs/
+dist/
 
 compile_flags.txt
 FSYS_DOC.md
