@@ -8,20 +8,27 @@ LIBS = -L$(VCPKG_DIR)/lib -llibssl -llibcrypto -lws2_32 -lcrypt32 -luser32
 TARGET = build/nlcu.exe
 SRCS = $(wildcard code/src/*.cpp)
 
-.PHONY: all r a d clean
+.PHONY: all a sa r d z uz
 
 all: $(TARGET)
 
+#build
 $(TARGET): $(SRCS)
 	@if not exist build mkdir build
 	$(CXX) $(CXXFLAGS) $(SRCS) -o $(TARGET) $(LIBS)
 
 r:
 	build\nlcu.exe
-
-a: $(TARGET)
+#soft all: attempt rebuild + run
+sa: $(TARGET)
 	build\nlcu.exe
 
+#all: force rebuild + run
+a:
+	$(CXX) $(CXXFLAGS) $(SRCS) -o $(TARGET) $(LIBS)
+	build\nlcu.exe
+
+#d: make dist and copy .dll .exe into it
 d: $(TARGET)
 	@if not exist dist mkdir dist
 	copy /Y build\nlcu.exe dist\ >nul
@@ -29,6 +36,16 @@ d: $(TARGET)
 	copy /Y "$(subst /,\,$(VCPKG_DIR))\bin\libssl-3-x64.dll" dist\ >nul
 	@echo packaged into dist/
 
+#clean
 c:
 	@if exist build rmdir /S /Q build
 	@if exist dist rmdir /S /Q dist
+
+#zip dist into dist.zip
+z:
+	tar -a -c -f dist.zip dist
+
+#unzip dist.zip into ext/dist/
+uz:
+	@if not exist ext mkdir ext
+	tar -xf dist.zip -C ext

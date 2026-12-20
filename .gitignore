@@ -3,6 +3,8 @@ data/
 docs/
 dist/
 build/
+dist.zip
+ext/
 
 compile_flags.txt
 FSYS_DOC.md
