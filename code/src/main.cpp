@@ -29,10 +29,10 @@ int main(int argc, char* argv[]) {
     try{
         games = std::stoi(raw_games);
     }catch(const std::invalid_argument&){
-        std::cout<<"corrupt/new data file. fixing: `" << raw_games<<"` \n";
+        std::cout<<"> [stoi] corrupt/new data file. fixing: `" << raw_games<<"` \n";
         games = 0;
     }catch(const std::out_of_range&){
-        std::cerr << "Integer out of range: `" << raw_games << "`\n";
+        std::cerr << "> [stoi] integer out of range: `" << raw_games << "`\n";
         games = 0;
     }
     fsys::NewFile("data/games.n", std::to_string(games));
