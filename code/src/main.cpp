@@ -6,8 +6,6 @@
 #include <chrono>
 #include <filesystem>
 #include <memory>
-#include <stdexcept>
-#include <string>
 #include <thread>
 #include <unordered_map>
 #include <windows.h>
@@ -21,21 +19,7 @@ int main(int argc, char* argv[]) {
     fs::path lockfile_path = "C:\\Riot Games\\League of Legends\\lockfile";
     std::unordered_map<STATE, bool> bools;
     lcu::adjust_flags({}, bools);
-    std::string raw_games = fsys::ImportRawFile("data/games.n");
     HWND currentfocus; //to save current foreground window and compare later
-
-    //get played games.
-    int games = 0;
-    try{
-        games = std::stoi(raw_games);
-    }catch(const std::invalid_argument&){
-        std::cout<<"> [stoi] corrupt/new data file. fixing: `" << raw_games<<"` \n";
-        games = 0;
-    }catch(const std::out_of_range&){
-        std::cerr << "> [stoi] integer out of range: `" << raw_games << "`\n";
-        games = 0;
-    }
-    fsys::NewFile("data/games.n", std::to_string(games));
 
     auto make_client = [](const LockfileInfo& lock) {
         auto client = std::make_unique<httplib::SSLClient>("127.0.0.1", lock.port);
@@ -95,19 +79,11 @@ int main(int argc, char* argv[]) {
             refresh_ms = 5000;
             std::cout<<"> Game started. Logging.. \n> [dbug] refresh_ms: " << refresh_ms << "\n";
             lcu::adjust_flags({STATE::INGAME}, bools);
-            games += 1;
-            fsys::NewFile("data/games.n", std::to_string(games)); // we dont have a fancy way \
-            of quitting the program yet so we have to save every change on the spot instead of waiting till the end, unless theres a way to \
-            detect a cli interrupt and do one last thing before actually quitting
         }
         if(*phase == "Matchmaking" && !bools[STATE::MATCHMAKING]){
             lcu::adjust_flags({STATE::MATCHMAKING}, bools);
             refresh_ms = 10; //quick so we insta accept like gods
             std::cout << "> Queuing...\n> [dbug] refresh_ms: " << refresh_ms << "\n";
-            std::cout << "  -------- Stat Checkup: -------\n";
-            std::cout << "      - Games played: "<<games<<"\n";
-            std::cout << "      - Wins:  \n"; // not added yet, idk how to check for game result without using riot servers and needing their bs api key
-            std::cout << "      - Losses: \n";
         }
         if(*phase == "Lobby" && !bools[STATE::LOBBY]){
             lcu::adjust_flags({STATE::LOBBY}, bools);

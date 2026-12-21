@@ -18,7 +18,7 @@ namespace {
 
 namespace nwind{
     inline HWND PrintWindowInfo(int delay = 3, HWND hwnd_in = nullptr){
-        std::cout<<"> [lolhelp] capture_delay = `" << delay << "` \n";
+        std::cout<<"> [nwind] capture_delay = `" << delay << "` \n";
         SetConsoleOutputCP(CP_UTF8);
         std::this_thread::sleep_for(std::chrono::seconds(delay)); // delay to focus league window
         HWND hwnd = nullptr;
@@ -36,7 +36,7 @@ namespace nwind{
             GetWindowThreadProcessId(hwnd, &pid);
 
             //this bs line is also ai
-            std::printf("hwnd=%p pid=%lu class=%s title=%s\n", static_cast<void*>(hwnd), static_cast<unsigned long>(pid), to_utf8(cls).c_str(), to_utf8(title).c_str());
+            std::printf("> [nwind] hwnd=%p pid=%lu class=%s title=%s\n", static_cast<void*>(hwnd), static_cast<unsigned long>(pid), to_utf8(cls).c_str(), to_utf8(title).c_str());
             return hwnd;
         }
         std::cout<<"no HWND? \n";
