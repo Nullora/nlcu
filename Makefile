@@ -3,12 +3,17 @@ CXX = clang++
 VCPKG_DIR = C:/vcpkg/installed/x64-windows
 CXXFLAGS = -std=c++20 -O2 -D_WIN32_WINNT=0x0A00 -DCPPHTTPLIB_OPENSSL_SUPPORT \
            -I$(VCPKG_DIR)/include -Icode/include -Icode/libs
+
 LIBS = -L$(VCPKG_DIR)/lib -llibssl -llibcrypto -lws2_32 -lcrypt32 -luser32
 
 TARGET = build/nlcu.exe
 SRCS = $(wildcard code/src/*.cpp)
 
-.PHONY: all a sa r d z uz
+TSTSRCS = $(wildcard code/test/*.cpp)
+CXXTSTFLAGS = -std=c++20 -O2 -D_WIN32_WINNT=0x0A00 -I$(VCPKG_DIR)/include -Icode/include -Icode/libs
+TSTTARGET = code/test/build/tst.exe
+
+.PHONY: all a sa r d z uz t
 
 all: $(TARGET)
 
@@ -49,3 +54,7 @@ z:
 uz:
 	@if not exist ext mkdir ext
 	tar -xf dist.zip -C ext
+
+t:
+	$(CXX) $(CXXTSTFLAGS) $(TSTSRCS) -o $(TSTTARGET) -luser32
+	code\test\build\tst.exe

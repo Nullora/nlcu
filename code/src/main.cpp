@@ -1,6 +1,7 @@
 #include "http/httplib.h"
 #include "lcu.hpp"
 #include "fsys/fsys.hpp"
+#include "nwind/nwind.hpp"
 
 #include <chrono>
 #include <filesystem>
@@ -14,17 +15,16 @@
 
 
 
-
-int main() {
+//wont use inputs till rly needed
+int main(int argc, char* argv[]) {
+    HWND lolwind = nwind::PrintWindowInfo(0, FindWindowW(L"RCLIENT", L"League of Legends")); //prints window data. PrintWindowInfo returns the HWND
     fs::path lockfile_path = "C:\\Riot Games\\League of Legends\\lockfile";
-    std::cout << "> Lockfile dest: " << lockfile_path.string() << "\n";
     std::unordered_map<STATE, bool> bools;
-    lcu::adjust_flags({}, bools); //0out flags
+    lcu::adjust_flags({}, bools);
     std::string raw_games = fsys::ImportRawFile("data/games.n");
-    //when i tried focusing the window it made a new window somewhy, i think i have the wrong handle \
-    minimizing works tho somehow
-    HWND lolwind = FindWindowW(L"RCLIENT", L"League of Legends");
-    if(IsWindow(lolwind)) std::cout<<"League window found. \n";
+    HWND currentfocus; //to save current foreground window and compare later
+
+    //get played games.
     int games = 0;
     try{
         games = std::stoi(raw_games);
@@ -47,6 +47,7 @@ int main() {
     std::optional<LockfileInfo> current_lock;
     std::unique_ptr<httplib::SSLClient> cli;
     int refresh_ms = 1000;
+
 
     while (true) {
         //not that big of a deal to read the lockfile from disk every 100ms. (idk if what im saying is true i think im bullshitting but wtv)
@@ -72,22 +73,28 @@ int main() {
 
         if (*phase == "ReadyCheck" && !bools[STATE::READY]) {
             if (lcu::accept_match(*cli, *lock)) {
-                ShowWindow(lolwind, SW_FORCEMINIMIZE); //force minimize incase league client hung during accept.
+                currentfocus = GetForegroundWindow();
+                if(currentfocus!=lolwind) //doesnt care if currentfocus is null as long as its not league client
+                    ShowWindow(lolwind, SW_FORCEMINIMIZE);
                 std::cout << "> Accepted match. \n> [dbug] refresh_ms: " << refresh_ms << "\n";
                 lcu::adjust_flags({STATE::READY}, bools);
                 continue;
             }
         }
         if(*phase == "ChampSelect" && !bools[STATE::CHAMPSELECT]){
+            currentfocus = GetForegroundWindow();
+            if(currentfocus!=lolwind)
+                ShowWindow(lolwind, SW_FORCEMINIMIZE);
+            refresh_ms = 2000;
             std::cout << "> ChampSelect.\n> [dbug] refresh_ms: " << refresh_ms << "\n";
             lcu::adjust_flags({STATE::CHAMPSELECT}, bools);
-            refresh_ms = 2000; //could dodge, time stays a lil low so quick reaction
             continue;
         }
         if(*phase == "InProgress" && !bools[STATE::INGAME]){
+            //if in game slowdown cz we dont need to check that much but still 5sec cz when i go next ill instaqueue like an animal
+            refresh_ms = 5000;
             std::cout<<"> Game started. Logging.. \n> [dbug] refresh_ms: " << refresh_ms << "\n";
             lcu::adjust_flags({STATE::INGAME}, bools);
-            refresh_ms = 5000; //if in game slowdown cz we dont need to check that much but still 5sec cz when i leave ill instaqueue like an animal
             games += 1;
             fsys::NewFile("data/games.n", std::to_string(games)); // we dont have a fancy way \
             of quitting the program yet so we have to save every change on the spot instead of waiting till the end, unless theres a way to \
@@ -98,7 +105,7 @@ int main() {
             refresh_ms = 10; //quick so we insta accept like gods
             std::cout << "> Queuing...\n> [dbug] refresh_ms: " << refresh_ms << "\n";
             std::cout << "  -------- Stat Checkup: -------\n";
-            std::cout << "      - Games played: "<<games<<"\n"; //guys i didnt use std::endl cz its slightly slower than \n ik im edgy and cool dont tell me :3
+            std::cout << "      - Games played: "<<games<<"\n";
             std::cout << "      - Wins:  \n"; // not added yet, idk how to check for game result without using riot servers and needing their bs api key
             std::cout << "      - Losses: \n";
         }
