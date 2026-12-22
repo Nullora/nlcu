@@ -29,13 +29,15 @@ int main(int argc, char* argv[]) {
         return client;
     };
     std::optional<LockfileInfo> current_lock;
+    std::optional<LockfileInfo> lock;
     std::unique_ptr<httplib::SSLClient> cli;
-    int refresh_ms = 1000;
+    std::optional<std::string> phase;
+    int refresh_ms = 100;
 
 
     while (true) {
         //not that big of a deal to read the lockfile from disk every 100ms. (idk if what im saying is true i think im bullshitting but wtv)
-        auto lock = lcu::read_lockfile(lockfile_path);
+        lock = lcu::read_lockfile(lockfile_path);
         if (!lock) {
             current_lock.reset();
             cli.reset();
@@ -49,7 +51,7 @@ int main(int argc, char* argv[]) {
             continue; //continue to recheck and make sure it actually worked, prob extra but more defense never hurts
         }
 
-        auto phase = lcu::get_gameflow_phase(*cli, *lock);
+        phase = lcu::get_gameflow_phase(*cli, *lock);
         if (!phase) {
             std::this_thread::sleep_for(std::chrono::seconds(5));
             continue;
