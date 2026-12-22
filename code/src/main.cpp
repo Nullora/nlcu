@@ -20,10 +20,12 @@ int main(int argc, char* argv[]) {
     std::atomic<bool> notifs{false};
     if (argc >= 2 && std::string_view{argv[1]} == "ntfy") {
         notifs.store(true, std::memory_order_release);
-        std::cout << "> [ntfy NOTE] Notifs turned on. if you dont have a topic name, input one using `nlcu ntfylobby {topic_name}` \n";
+        std::cout << "> [NLCU] Notif mode. topic_mode: `"<<fsys::ImportRawFile("data/ntfy.n")<<"` \n";
+    }else{
+        std::cout << "> [NLCU] Core mode. \n";
     }
     if(argc >= 3 && std::string_view{argv[1]} == "ntfylobby"){
-        fsys::NewFile("data/ntfy.n", argv[2]);
+        fsys::NewFile("data/ntfy.n", argv[2]); //completely overwrites data/ntfy.n with the new data
         std::cout << "Loaded lobby `" << argv[2] << "` from `data/ntfy.n` \n";
         return 0;
     }
@@ -33,7 +35,7 @@ int main(int argc, char* argv[]) {
     const fs::path lockfile_path = "C:\\Riot Games\\League of Legends\\lockfile";
 
     std::string ntfy_url = "https://ntfy.sh/";
-    ntfy_url += fsys::ImportRawFile("data/ntfy.n"); //import lobby code from "data/ntfy.n"
+    ntfy_url += fsys::ImportRawFile("data/ntfy.n"); //import lobby code_str from "data/ntfy.n"
 
     std::unordered_map<STATE, bool> bools;
     lcu::adjust_flags({}, bools);
@@ -53,7 +55,7 @@ int main(int argc, char* argv[]) {
     int refresh_ms = 100;
 
     ntfy.notify(ntfy_url, "Notifs on. \n");
-    std::cout<<"> [ntfy] ntfy loaded lobby: "<< ntfy_url << "\n";
+    std::cout<<"> [ntfy] ntfy_url: "<< ntfy_url << "\n";
 
 
     while (true) {
