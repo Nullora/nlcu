@@ -1,4 +1,5 @@
 //as an honest young man, i come forward to tell you that this file is pure ai slop. im not touching http with a 10 foot pole idc
+#pragma once
 //defs
 #ifndef CPPHTTPLIB_OPENSSL_SUPPORT
 #define CPPHTTPLIB_OPENSSL_SUPPORT
@@ -86,6 +87,7 @@ namespace ntfy {
 
     class Client {
     public:
+        //the second we pass this line i fully stop understanding what is going on btw
         explicit Client(std::atomic<bool>& enabled_flag)
             : enabled_(enabled_flag)
             , worker_([this](std::stop_token st) { run(st); }) {}

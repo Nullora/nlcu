@@ -1,3 +1,4 @@
+#pragma once
 #include "http/httplib.h"
 
 #include <fstream>
